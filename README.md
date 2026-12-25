@@ -1,60 +1,193 @@
+<div align="center">
+
 # AgentForge
 
-**AI Agent Reliability & Evaluation Platform**
+**Open-Source Reliability & Evaluation Platform for AI Agents**
 
-AgentForge is an open-source reliability engineering platform for testing, replaying, evaluating, and monitoring AI agent executions.
+*Capture traces. Replay failures. Inject controlled faults. Block regressions in CI.*
 
-AI agents can work well in demos yet behave unpredictably in production. AgentForge helps developers capture structured traces, reproduce failures deterministically, inject controlled faults, evaluate agent trajectories, and block regressions with automated CI quality gates.
+[![Status](https://img.shields.io/badge/status-pre--alpha%20(v0.1.0.dev0)-orange.svg)](#roadmap)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Schema](https://img.shields.io/badge/trace%20schema-v1.0-blue.svg)](src/agentforge/models/trace.py)
+[![Storage](https://img.shields.io/badge/storage-local--first%20(SQLite)-003B57.svg)](docs/adr/0001-local-first-storage.md)
 
-## Core Design Rule: Integrate, Don't Duplicate
+[Architecture](ARCHITECTURE.md) • [Quick Start](#quick-start) • [MVP Scope](#scope-v01-vs-v02) • [Extension Points](#extending-agentforge) • [Roadmap](#30-day-roadmap) • [Contributing](CONTRIBUTING.md)
 
-AgentForge does **not** reimplement existing reliability tools. It integrates them via soft-dependency adapters so every component remains independently usable:
+</div>
 
-- **AgentVCR** (`agentforge.integrations.agentvcr`) — execution recording & replay
-- **RetryLab** (`agentforge.integrations.retrylab`) — controlled failure injection & retry testing
-- **AgentForge Core** — trace model, evaluation engine, regression detection, analytics, CLI & CI quality gates
+---
 
-## Architecture Layers
+## Why AgentForge?
 
-1. **Layer 1 — Capture & Replay**: structured run/event capture, UTC timestamps, monotonic durations, playback & re-execution replay modes with side-effect blocking by default.
-2. **Layer 2 — Reliability & Evaluation**: deterministic graders, trajectory metrics, optional LLM-as-a-Judge, controlled chaos scenarios, cost/latency/token analytics.
-3. **Layer 3 — Developer Experience**: Typer/Rich CLI, JSON & HTML reports, Pytest plugin, GitHub Actions quality gate.
+AI agents look reliable in demos and break unpredictably in production — silent tool failures, retries that loop forever, schema drift, latency spikes, and subtle prompt regressions.
 
-## MVP Scope (v0.1)
+**AgentForge** brings production reliability engineering to AI agents through one core rule:
 
-| Area | Included in v0.1 | Deferred to v0.2 |
+> **Integrate, don't duplicate.** Every component stays independently usable and connects through clean, soft-dependency adapter interfaces.
+
+| Component | Responsibility | Integration Strategy |
 | --- | --- | --- |
-| Packaging | Single `agentforge` package (`src/` layout) | Multi-package split once boundaries settle |
-| Replay | `playback` & `re_execute` modes | `what_if` counterfactual debugging |
-| UI / DX | CLI + HTML & JSON reports + Pytest + GitHub Actions | Web dashboard |
-| Storage | SQLite (local-first) | PostgreSQL adapter |
+| **AgentForge Core** | Versioned traces, evaluation engine, trajectory metrics, regression detection, CLI & CI quality gates | Core package (`pydantic` + `sqlalchemy` only) |
+| **AgentVCR** | Execution recording & deterministic replay | Soft-dependency adapter (`ReplayAdapter`) |
+| **RetryLab** | Controlled fault injection & retry testing | Soft-dependency adapter (`FaultInjector`) |
 
-## Design Principles
+---
 
-- **Local-first by default** — zero external infrastructure required to start.
-- **Framework-agnostic** — works with custom Python agents or framework adapters.
-- **Safe by default** — secret redaction option, side-effect blocking in replay, isolated chaos execution.
-- **Fail-open recording with visibility** — recording failures do not silently crash user agents, and dropped-event counters remain explicit.
-- **Schema versioning** — traces carry an explicit `schema_version` so older traces stay readable.
-- **Honest benchmarking** — only measured results with machine config and methodology are published.
+## Architecture
 
-## Project Status
+AgentForge uses a **3-layer, framework-agnostic architecture** and ships as a single Python package (`src/agentforge/`) during v0.1 so module boundaries stabilize before extracting sub-packages.
 
-**Day 1 / 30 — Pre-Alpha (`v0.1.0.dev0`)**. APIs are actively evolving.
+```mermaid
+flowchart LR
+    A["User's AI Agent<br/>(Custom Python / LangGraph)"] --> B["AgentForge SDK<br/>(Capture & Redaction)"]
+    B --> C["Execution Collector<br/>(Versioned Pydantic Schemas)"]
+    C --> D[("StorageBackend<br/>SQLite first / Postgres later")]
+    D --> E["ReplayAdapter<br/>(AgentVCR)"]
+    D --> F["FaultInjector<br/>(RetryLab)"]
+    D --> G["Evaluation Engine<br/>(Graders + Trajectory)"]
+    G --> H["Regression & CI Gate<br/>(CLI / JSON / HTML / Pytest)"]
+```
 
-## Development
+### Layers
+
+1. **Layer 1 — Capture & Replay**: structured run/event/tool-call traces, parent-child `parent_id` links, UTC timestamps, monotonic durations, and `playback` / `re_execute` replay with side-effect blocking enabled by default.
+2. **Layer 2 — Reliability & Evaluation**: deterministic graders, explicit trajectory metrics (with documented formulas & edge cases), optional LLM-as-a-Judge, isolated chaos experiments, and cost/latency/token analytics.
+3. **Layer 3 — Developer Experience**: Typer + Rich CLI, machine-readable JSON & safe HTML reports, Pytest plugin, and GitHub Actions regression gates.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) and [ADR 0001: Local-First Storage](docs/adr/0001-local-first-storage.md) for design rationale and trade-offs.
+
+---
+
+## Scope: v0.1 vs v0.2
+
+Deliberately scoped to ship a rock-solid end-to-end reliability loop before adding UI or speculative complexity.
+
+| Capability | v0.1 (MVP) | v0.2 (Planned) |
+| --- | --- | --- |
+| **Packaging** | Single `agentforge` package (`src/` layout) | Extract `agentforge-core`, `agentforge-eval`, `agentforge-chaos` once boundaries settle |
+| **Storage** | SQLite via SQLAlchemy 2.x (local-first) | PostgreSQL backend adapter |
+| **Replay** | `playback` & `re_execute` modes | `what_if` counterfactual debugging |
+| **Evaluation** | Deterministic graders, trajectory metrics, optional LLM judge | Expanded benchmark suites & judge calibration |
+| **Chaos** | Timeout, HTTP 429/500, connection & malformed output faults (isolated test env) | Distributed fault orchestration |
+| **DX & Reporting** | CLI + JSON/HTML reports + Pytest plugin + GitHub Actions | Interactive web dashboard |
+
+---
+
+## Quick Start
+
+### Development Setup (Available Today — Day 1)
 
 ```bash
+git clone https://github.com/VimalN2005/agentforge.git
+cd agentforge
 pip install -e ".[dev]"
 pytest
 ```
 
+### Validate a Trace Model Today
+
+```python
+from agentforge.models import Event, EventType, Project, Run, RunStatus
+
+project = Project(name="support-agent")
+run = Run(
+    project_id=project.id,
+    name="order-lookup",
+    status=RunStatus.COMPLETED,
+    input={"question": "Where is my order?"},
+    output={"answer": "Order delivered"},
+    duration_ms=412.5,
+)
+event = Event(
+    run_id=run.id,
+    type=EventType.TOOL_STARTED,
+    name="lookup_order",
+    payload={"order_id": "ORD-42"},
+)
+
+print(run.schema_version, run.started_at.tzinfo, event.id)
+```
+
+### Target SDK Experience (In Progress — Day 2)
+
+> **Note:** Planned public API — the `AgentForge` client and `RunRecorder` context manager are scheduled for Day 2.
+
+```python
+from agentforge import AgentForge
+
+forge = AgentForge(project="support-agent")
+
+with forge.start_run(
+    name="customer-support",
+    input={"question": "Where is my order?"},
+) as run:
+    result = my_agent.invoke("Where is my order?")
+    run.set_output(result)
+```
+
+---
+
+## Safety & Production Design
+
+| Risk | Built-in Guarantee |
+| --- | --- |
+| **API keys & PII in traces** | `redact_secrets=True` by default in `RecordingConfig` |
+| **Side effects during replay** | `block_side_effects=True` by default on `ReplayAdapter.replay()` |
+| **Recorder / DB outage** | `RecordingErrorPolicy.FAIL_OPEN` default avoids crashing user agents while surfacing dropped-event counts |
+| **Schema drift over time** | Every `Run` and `Event` carries an explicit `schema_version` (`"1.0"`) |
+| **Unbounded payloads** | Configurable `max_payload_bytes` guard |
+| **Unsafe chaos testing** | `FaultContext.environment` restricts fault injection to isolated test/staging runs |
+
+---
+
+## Extending AgentForge
+
+All core extension points are `runtime_checkable` Python `Protocol` contracts — contributors can add integrations without modifying core logic:
+
+| Contract | Module | Purpose |
+| --- | --- | --- |
+| `StorageBackend` | [`agentforge.interfaces.storage`](src/agentforge/interfaces/storage.py) | Add SQLite, PostgreSQL, or custom persistence |
+| `Grader` | [`agentforge.interfaces.grader`](src/agentforge/interfaces/grader.py) | Add deterministic, trajectory, or LLM-judge graders |
+| `FaultInjector` | [`agentforge.interfaces.chaos`](src/agentforge/interfaces/chaos.py) | Plug in RetryLab or custom fault injectors |
+| `ReplayAdapter` | [`agentforge.interfaces.replay`](src/agentforge/interfaces/replay.py) | Plug in AgentVCR or custom replay engines |
+
+---
+
+## 30-Day Roadmap
+
+Built iteratively in focused daily milestones (**5 commits/day**):
+
+- [x] **Day 1** — Repository scaffolding, architecture & ADR 0001, versioned Pydantic trace schemas, extensible `Protocol` contracts, unit tests
+- [ ] **Days 2–6** — Secret redaction, SQLite `StorageBackend`, `RunRecorder` context manager, SDK client, FastAPI trace viewer API
+- [ ] **Days 7–11** — `AgentVCR` replay adapter (`playback` & `re_execute`), side-effect blocking, diff engine
+- [ ] **Days 12–17** — Deterministic & trajectory graders (with documented metric formulas), optional LLM-as-a-Judge, analytics
+- [ ] **Days 18–22** — `RetryLab` chaos adapter, fault scenarios, recovery measurement
+- [ ] **Days 23–26** — Baseline regression detection, quality gates, Pytest plugin, GitHub Actions workflow, JSON/HTML reports
+- [ ] **Days 27–30** — OpenTelemetry exporter, honest benchmarks, security review, contributor issues, `v0.1.0` release
+
+---
+
+## Honest Benchmarking Policy
+
+AgentForge never publishes fabricated or estimated performance claims. When benchmarks land, every report will include:
+
+- Hardware & OS configuration, Python version, and database config
+- Dataset size, iteration count, and warm-up procedure
+- Raw benchmark output alongside limitations and bottlenecks
+
+---
+
 ## Documentation
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — system layers, adapter strategy, and evolution plan
-- [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute and commit conventions
-- [ADR 0001: Local-First Storage](docs/adr/0001-local-first-storage.md) — why SQLite comes before PostgreSQL
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system design, layering, and adapter strategy
+- [CONTRIBUTING.md](CONTRIBUTING.md) — development workflow, commit style, and extension points
+- [docs/adr/0001-local-first-storage.md](docs/adr/0001-local-first-storage.md) — why SQLite comes before PostgreSQL
+
+## Contributing
+
+Contributions are welcome! Check [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, Conventional Commit conventions, and extension points. Open issues with clear acceptance criteria are added as modules stabilize.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
