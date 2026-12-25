@@ -1,5 +1,6 @@
 """Execution capture utilities: redaction, payload guards, and recording."""
 
+from agentforge.capture.recorder import RecordingStats, RunRecorder
 from agentforge.capture.redaction import (
     REDACTED,
     SENSITIVE_KEYS,
@@ -10,6 +11,8 @@ from agentforge.capture.redaction import (
 __all__ = [
     "REDACTED",
     "SENSITIVE_KEYS",
+    "RecordingStats",
+    "RunRecorder",
     "enforce_payload_limit",
     "redact_data",
 ]
