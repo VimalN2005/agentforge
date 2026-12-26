@@ -159,7 +159,9 @@ All core extension points are `runtime_checkable` Python `Protocol` contracts �
 Built iteratively in focused daily milestones (**5 commits/day**):
 
 - [x] **Day 1** — Repository scaffolding, architecture & ADR 0001, versioned Pydantic trace schemas, extensible `Protocol` contracts, unit tests
-- [ ] **Days 2–6** — Secret redaction, SQLite `StorageBackend`, `RunRecorder` context manager, SDK client, FastAPI trace viewer API
+- [x] **Day 2** — Secret redaction & payload size guard, local-first SQLite `StorageBackend`, `RunRecorder` (`fail_open`/`fail_closed`), `AgentForge` SDK client, tests
+- [x] **Day 3** — Schema version migration registry, FastAPI trace viewer & ingestion API (`X-API-Key` optional auth), trace schema docs, tests
+- [ ] **Days 4–6** — Trace query helpers, pagination polish, CLI foundation (`Typer` + `Rich`)
 - [ ] **Days 7–11** — `AgentVCR` replay adapter (`playback` & `re_execute`), side-effect blocking, diff engine
 - [ ] **Days 12–17** — Deterministic & trajectory graders (with documented metric formulas), optional LLM-as-a-Judge, analytics
 - [ ] **Days 18–22** — `RetryLab` chaos adapter, fault scenarios, recovery measurement
