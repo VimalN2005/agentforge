@@ -161,12 +161,11 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 1** — Repository scaffolding, architecture & ADR 0001, versioned Pydantic trace schemas, extensible `Protocol` contracts, unit tests
 - [x] **Day 2** — Secret redaction & payload size guard, local-first SQLite `StorageBackend`, `RunRecorder` (`fail_open`/`fail_closed`), `AgentForge` SDK client, tests
 - [x] **Day 3** — Schema version migration registry, FastAPI trace viewer & ingestion API (`X-API-Key` optional auth), trace schema docs, tests
-- [ ] **Days 4–6** — Trace query helpers, pagination polish, CLI foundation (`Typer` + `Rich`)
-- [ ] **Days 7–11** — `AgentVCR` replay adapter (`playback` & `re_execute`), side-effect blocking, diff engine
-- [ ] **Days 12–17** — Deterministic & trajectory graders (with documented metric formulas), optional LLM-as-a-Judge, analytics
-- [ ] **Days 18–22** — `RetryLab` chaos adapter, fault scenarios, recovery measurement
-- [ ] **Days 23–26** — Baseline regression detection, quality gates, Pytest plugin, GitHub Actions workflow, JSON/HTML reports
-- [ ] **Days 27–30** — OpenTelemetry exporter, honest benchmarks, security review, contributor issues, `v0.1.0` release
+- [x] **Day 4** — Replay diff engine, `AgentVCR` soft-dependency adapter (`playback` & `re_execute`, side-effect blocking), trace summaries, replay docs
+- [x] **Day 5** — Deterministic & trajectory graders, reliability metrics engine with documented formulas & `CANCELLED` exclusion, eval docs
+- [x] **Day 6** — Optional LLM-as-a-Judge grader, controlled chaos engine & `RetryLab` soft-dependency adapter, safety guards & ADR 0002, regression comparator, CI quality gate, JSON & XSS-safe HTML reports
+- [ ] **Days 7–15** — Typer + Rich CLI, Pytest plugin, GitHub Actions workflow, LangGraph adapter
+- [ ] **Days 16–30** — OpenTelemetry exporter, honest benchmarks, security review, contributor issues, `v0.1.0` release
 
 ---
 
@@ -184,7 +183,12 @@ AgentForge never publishes fabricated or estimated performance claims. When benc
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system design, layering, and adapter strategy
 - [CONTRIBUTING.md](CONTRIBUTING.md) — development workflow, commit style, and extension points
+- [docs/trace-schema.md](docs/trace-schema.md) — versioned trace entities, invariants, and migration rules
+- [docs/replay-design.md](docs/replay-design.md) — playback vs re-execution and side-effect blocking
+- [docs/evaluation-design.md](docs/evaluation-design.md) — grader rules, metric formulas, and edge cases
+- [docs/chaos-safety.md](docs/chaos-safety.md) — isolated environment guards for fault injection
 - [docs/adr/0001-local-first-storage.md](docs/adr/0001-local-first-storage.md) — why SQLite comes before PostgreSQL
+- [docs/adr/0002-soft-dependency-adapters.md](docs/adr/0002-soft-dependency-adapters.md) — soft-dependency adapters for AgentVCR & RetryLab
 
 ## Contributing
 
