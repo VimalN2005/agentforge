@@ -6,10 +6,16 @@ from agentforge.integrations.agentvcr import (
     SideEffectBlockedError,
     is_agentvcr_available,
 )
+from agentforge.integrations.retrylab import (
+    RetryLabFaultInjector,
+    is_retrylab_available,
+)
 
 __all__ = [
     "DEFAULT_SIDE_EFFECT_TOOLS",
     "AgentVCRReplayAdapter",
+    "RetryLabFaultInjector",
     "SideEffectBlockedError",
     "is_agentvcr_available",
+    "is_retrylab_available",
 ]
