@@ -53,6 +53,9 @@ dev = [
     "pytest-cov>=5.0,<8.0",
 ]
 
+[project.scripts]
+agentforge = "agentforge.cli.app:app"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/agentforge"]
 
