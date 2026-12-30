@@ -109,9 +109,7 @@ event = Event(
 print(run.schema_version, run.started_at.tzinfo, event.id)
 ```
 
-### Target SDK Experience (In Progress — Day 2)
-
-> **Note:** Planned public API — the `AgentForge` client and `RunRecorder` context manager are scheduled for Day 2.
+### Target SDK Experience (Available Today)
 
 ```python
 from agentforge import AgentForge
@@ -122,8 +120,18 @@ with forge.start_run(
     name="customer-support",
     input={"question": "Where is my order?"},
 ) as run:
-    result = my_agent.invoke("Where is my order?")
-    run.set_output(result)
+    run.record_tool_call("lookup_order", input={"id": "ORD-42"}, output={"status": "delivered"})
+    run.set_output("Order delivered")
+```
+
+### CLI Quick Start
+
+```bash
+pip install -e ".[cli]"
+agentforge init
+agentforge runs list
+agentforge replay <run_id>
+agentforge report <run_id> --format html --output report.html
 ```
 
 ---
@@ -164,7 +172,8 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 4** — Replay diff engine, `AgentVCR` soft-dependency adapter (`playback` & `re_execute`, side-effect blocking), trace summaries, replay docs
 - [x] **Day 5** — Deterministic & trajectory graders, reliability metrics engine with documented formulas & `CANCELLED` exclusion, eval docs
 - [x] **Day 6** — Optional LLM-as-a-Judge grader, controlled chaos engine & `RetryLab` soft-dependency adapter, safety guards & ADR 0002, regression comparator, CI quality gate, JSON & XSS-safe HTML reports
-- [ ] **Days 7–15** — Typer + Rich CLI, Pytest plugin, GitHub Actions workflow, LangGraph adapter
+- [x] **Day 7** — Typer + Rich CLI (`init`, `runs list`, `replay`, `report`, `version`), console entry point, GitHub Actions CI matrix workflow, CLI tests
+- [ ] **Days 8–15** — Pytest plugin, example end-to-end demo agent, LangGraph adapter, CLI evaluate/compare/chaos commands
 - [ ] **Days 16–30** — OpenTelemetry exporter, honest benchmarks, security review, contributor issues, `v0.1.0` release
 
 ---

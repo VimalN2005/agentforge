@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Optional
 
 import typer
+from rich import box
 from rich.console import Console
 from rich.table import Table
 
@@ -62,12 +63,12 @@ def list_runs_cmd(
         console.print("No runs found.")
         return
 
-    table = Table(title="AgentForge Runs")
-    table.add_column("Run ID", style="cyan")
-    table.add_column("Name")
-    table.add_column("Status", style="bold")
-    table.add_column("Duration (ms)", justify="right")
-    table.add_column("Started (UTC)")
+    table = Table(title="AgentForge Runs", box=box.SIMPLE, pad_edge=False)
+    table.add_column("Run ID", style="cyan", no_wrap=True)
+    table.add_column("Name", no_wrap=True)
+    table.add_column("Status", style="bold", no_wrap=True)
+    table.add_column("ms", justify="right", no_wrap=True)
+    table.add_column("Started (UTC)", no_wrap=True)
 
     for run in runs:
         duration = f"{run.duration_ms:.1f}" if run.duration_ms is not None else "-"
@@ -76,7 +77,7 @@ def list_runs_cmd(
             run.name,
             run.status.value,
             duration,
-            run.started_at.isoformat(),
+            run.started_at.strftime("%Y-%m-%d %H:%M:%S"),
         )
     console.print(table)
 
