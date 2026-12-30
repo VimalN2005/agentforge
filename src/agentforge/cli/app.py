@@ -1,0 +1,145 @@
+"""Typer + Rich command-line interface for AgentForge."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from agentforge import __version__
+from agentforge.integrations import AgentVCRReplayAdapter
+from agentforge.models import ReplayMode, RunStatus
+from agentforge.reporting import render_html_report, render_json_report
+from agentforge.storage import DEFAULT_DB_PATH, SQLiteStorage
+
+app = typer.Typer(
+    name="agentforge",
+    help="AI Agent Reliability & Evaluation Platform CLI.",
+    no_args_is_help=True,
+)
+runs_app = typer.Typer(help="Inspect recorded agent runs.")
+app.add_typer(runs_app, name="runs")
+
+console = Console()
+
+
+@app.command("version")
+def version_cmd() -> None:
+    """Print the installed AgentForge version."""
+    console.print(f"agentforge {__version__}")
+
+
+@app.command("init")
+def init_cmd(
+    db: Path = typer.Option(Path(DEFAULT_DB_PATH), "--db", help="Path to local SQLite database."),
+) -> None:
+    """Initialize a local AgentForge SQLite trace database."""
+    storage = SQLiteStorage(db_path=db)
+    try:
+        storage.get_or_create_project("default")
+    finally:
+        storage.close()
+    console.print(f"Initialized AgentForge database at [bold]{db}[/bold]")
+
+
+@runs_app.command("list")
+def list_runs_cmd(
+    db: Path = typer.Option(Path(DEFAULT_DB_PATH), "--db", help="Path to local SQLite database."),
+    status: Optional[RunStatus] = typer.Option(None, "--status", help="Filter by run status."),
+    limit: int = typer.Option(20, "--limit", min=1, max=500, help="Maximum runs to display."),
+) -> None:
+    """List recorded runs from the local trace database."""
+    storage = SQLiteStorage(db_path=db)
+    try:
+        runs = storage.list_runs(status=status, limit=limit)
+    finally:
+        storage.close()
+
+    if not runs:
+        console.print("No runs found.")
+        return
+
+    table = Table(title="AgentForge Runs")
+    table.add_column("Run ID", style="cyan")
+    table.add_column("Name")
+    table.add_column("Status", style="bold")
+    table.add_column("Duration (ms)", justify="right")
+    table.add_column("Started (UTC)")
+
+    for run in runs:
+        duration = f"{run.duration_ms:.1f}" if run.duration_ms is not None else "-"
+        table.add_row(
+            run.id,
+            run.name,
+            run.status.value,
+            duration,
+            run.started_at.isoformat(),
+        )
+    console.print(table)
+
+
+@app.command("replay")
+def replay_cmd(
+    run_id: str = typer.Argument(..., help="ID of the recorded run to replay."),
+    db: Path = typer.Option(Path(DEFAULT_DB_PATH), "--db", help="Path to local SQLite database."),
+) -> None:
+    """Replay a recorded run in safe deterministic playback mode."""
+    storage = SQLiteStorage(db_path=db)
+    try:
+        run = storage.get_run(run_id)
+        if run is None:
+            console.print(f"[red]Run not found:[/red] {run_id}")
+            raise typer.Exit(code=1)
+        events = storage.list_events(run_id)
+    finally:
+        storage.close()
+
+    result = AgentVCRReplayAdapter().replay(
+        run,
+        events,
+        mode=ReplayMode.PLAYBACK,
+        block_side_effects=True,
+    )
+    console.print(f"Replay Run: [bold]{result.original_run_id}[/bold] ({result.mode.value})")
+    console.print(f"Matched: {result.matched} | Side effects blocked: {result.side_effects_blocked}")
+    console.print(f"Tools: {result.metadata.get('tool_sequence', [])}")
+    if result.metadata.get("failure_point"):
+        console.print(f"Failure point: [red]{result.metadata['failure_point']}[/red]")
+    console.print(f"Output: {result.replayed_output!r}")
+
+
+@app.command("report")
+def report_cmd(
+    run_id: str = typer.Argument(..., help="ID of the recorded run to report."),
+    db: Path = typer.Option(Path(DEFAULT_DB_PATH), "--db", help="Path to local SQLite database."),
+    fmt: str = typer.Option("json", "--format", "-f", help="Report format: json or html."),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Optional output file path."),
+) -> None:
+    """Generate a JSON or XSS-safe HTML report for a recorded run."""
+    normalized = fmt.strip().lower()
+    if normalized not in {"json", "html"}:
+        console.print(f"[red]Unsupported format:[/red] {fmt!r} (use 'json' or 'html')")
+        raise typer.Exit(code=2)
+
+    storage = SQLiteStorage(db_path=db)
+    try:
+        run = storage.get_run(run_id)
+        if run is None:
+            console.print(f"[red]Run not found:[/red] {run_id}")
+            raise typer.Exit(code=1)
+        events = storage.list_events(run_id)
+    finally:
+        storage.close()
+
+    rendered = (
+        render_html_report(run, events) if normalized == "html" else render_json_report(run, events)
+    )
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered, encoding="utf-8")
+        console.print(f"Wrote {normalized.upper()} report to [bold]{output}[/bold]")
+    else:
+        typer.echo(rendered)
