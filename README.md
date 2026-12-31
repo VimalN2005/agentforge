@@ -173,8 +173,9 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 5** — Deterministic & trajectory graders, reliability metrics engine with documented formulas & `CANCELLED` exclusion, eval docs
 - [x] **Day 6** — Optional LLM-as-a-Judge grader, controlled chaos engine & `RetryLab` soft-dependency adapter, safety guards & ADR 0002, regression comparator, CI quality gate, JSON & XSS-safe HTML reports
 - [x] **Day 7** — Typer + Rich CLI (`init`, `runs list`, `replay`, `report`, `version`), console entry point, GitHub Actions CI matrix workflow, CLI tests
-- [ ] **Days 8–15** — Pytest plugin, example end-to-end demo agent, LangGraph adapter, CLI evaluate/compare/chaos commands
-- [ ] **Days 16–30** — OpenTelemetry exporter, honest benchmarks, security review, contributor issues, `v0.1.0` release
+- [x] **Day 8** — Pytest plugin (`agentforge_forge` fixture & `assert_quality_gate`), `LangGraph` soft-dependency adapter, end-to-end support agent demo, CLI `compare` quality gate command, getting-started guide
+- [ ] **Days 9–15** — CLI `chaos` & `evaluate` commands, contributor starter issues, OpenTelemetry exporter
+- [ ] **Days 16–30** — Honest benchmarks, security review, demo walkthrough, `v0.1.0` release
 
 ---
 
