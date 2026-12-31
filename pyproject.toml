@@ -56,6 +56,9 @@ dev = [
 [project.scripts]
 agentforge = "agentforge.cli.app:app"
 
+[project.entry-points.pytest11]
+agentforge = "agentforge.pytest_plugin"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/agentforge"]
 
