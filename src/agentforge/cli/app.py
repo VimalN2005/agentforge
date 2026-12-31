@@ -11,6 +11,12 @@ from rich.console import Console
 from rich.table import Table
 
 from agentforge import __version__
+from agentforge.eval import (
+    QualityGatePolicy,
+    ReliabilityMetrics,
+    compare_metrics,
+    evaluate_quality_gate,
+)
 from agentforge.integrations import AgentVCRReplayAdapter
 from agentforge.models import ReplayMode, RunStatus
 from agentforge.reporting import render_html_report, render_json_report
@@ -144,3 +150,52 @@ def report_cmd(
         console.print(f"Wrote {normalized.upper()} report to [bold]{output}[/bold]")
     else:
         typer.echo(rendered)
+
+
+@app.command("compare")
+def compare_cmd(
+    baseline: Path = typer.Argument(..., exists=True, readable=True, help="Baseline metrics JSON file."),
+    current: Path = typer.Argument(..., exists=True, readable=True, help="Current metrics JSON file."),
+    min_success_rate: float = typer.Option(0.90, "--min-success-rate", min=0.0, max=1.0),
+    max_failure_rate: float = typer.Option(0.05, "--max-failure-rate", min=0.0, max=1.0),
+    max_p95_latency_ms: Optional[float] = typer.Option(None, "--max-p95-latency-ms", min=0.0),
+    fail_on_regression: bool = typer.Option(True, "--fail-on-regression/--no-fail-on-regression"),
+) -> None:
+    """Compare baseline vs current reliability metrics JSON and enforce quality gate."""
+    base_metrics = ReliabilityMetrics.model_validate_json(baseline.read_text(encoding="utf-8"))
+    curr_metrics = ReliabilityMetrics.model_validate_json(current.read_text(encoding="utf-8"))
+
+    regression = compare_metrics(base_metrics, curr_metrics)
+    policy = QualityGatePolicy(
+        min_success_rate=min_success_rate,
+        max_failure_rate=max_failure_rate,
+        max_p95_latency_ms=max_p95_latency_ms,
+        fail_on_regression=fail_on_regression,
+    )
+    gate = evaluate_quality_gate(curr_metrics, policy, regression=regression)
+
+    table = Table(title="Baseline vs Current", box=box.SIMPLE, pad_edge=False)
+    table.add_column("Metric", no_wrap=True)
+    table.add_column("Baseline", justify="right", no_wrap=True)
+    table.add_column("Current", justify="right", no_wrap=True)
+    table.add_column("Delta", justify="right", no_wrap=True)
+    table.add_column("Status", no_wrap=True)
+
+    for d in regression.deltas:
+        if d.baseline is None and d.current is None:
+            continue
+        status = "[red]REGRESSED[/red]" if d.regressed else "[green]OK[/green]"
+        table.add_row(
+            d.metric,
+            "-" if d.baseline is None else str(d.baseline),
+            "-" if d.current is None else str(d.current),
+            "-" if d.delta is None else f"{d.delta:+.4f}",
+            status,
+        )
+    console.print(table)
+
+    if not gate.passed:
+        for violation in gate.violations:
+            console.print(f"[red]GATE FAIL:[/red] {violation}")
+        raise typer.Exit(code=1)
+    console.print("[green]QUALITY GATE PASSED[/green]")
