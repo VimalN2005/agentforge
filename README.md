@@ -174,8 +174,9 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 6** — Optional LLM-as-a-Judge grader, controlled chaos engine & `RetryLab` soft-dependency adapter, safety guards & ADR 0002, regression comparator, CI quality gate, JSON & XSS-safe HTML reports
 - [x] **Day 7** — Typer + Rich CLI (`init`, `runs list`, `replay`, `report`, `version`), console entry point, GitHub Actions CI matrix workflow, CLI tests
 - [x] **Day 8** — Pytest plugin (`agentforge_forge` fixture & `assert_quality_gate`), `LangGraph` soft-dependency adapter, end-to-end support agent demo, CLI `compare` quality gate command, getting-started guide
-- [ ] **Days 9–15** — CLI `chaos` & `evaluate` commands, contributor starter issues, OpenTelemetry exporter
-- [ ] **Days 16–30** — Honest benchmarks, security review, demo walkthrough, `v0.1.0` release
+- [x] **Day 9** — OpenTelemetry soft-dependency exporter, CLI `chaos run` & `evaluate` commands, integration tests
+- [x] **Day 10** — `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, reproducible benchmark suite, benchmark methodology docs, SQLite concurrency isolation test
+- [ ] **Days 11–30** — Security hardening, expanded datasets, contributor starter issues, demo video walkthrough, `v0.1.0` release
 
 ---
 
@@ -193,10 +194,15 @@ AgentForge never publishes fabricated or estimated performance claims. When benc
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system design, layering, and adapter strategy
 - [CONTRIBUTING.md](CONTRIBUTING.md) — development workflow, commit style, and extension points
+- [SECURITY.md](SECURITY.md) — vulnerability reporting and safety boundaries
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — community expectations
+- [CHANGELOG.md](CHANGELOG.md) — release history and unreleased changes
+- [docs/getting-started.md](docs/getting-started.md) — end-to-end quickstart guide
 - [docs/trace-schema.md](docs/trace-schema.md) — versioned trace entities, invariants, and migration rules
 - [docs/replay-design.md](docs/replay-design.md) — playback vs re-execution and side-effect blocking
 - [docs/evaluation-design.md](docs/evaluation-design.md) — grader rules, metric formulas, and edge cases
 - [docs/chaos-safety.md](docs/chaos-safety.md) — isolated environment guards for fault injection
+- [docs/benchmark-methodology.md](docs/benchmark-methodology.md) — honest benchmarking rules and limitations
 - [docs/adr/0001-local-first-storage.md](docs/adr/0001-local-first-storage.md) — why SQLite comes before PostgreSQL
 - [docs/adr/0002-soft-dependency-adapters.md](docs/adr/0002-soft-dependency-adapters.md) — soft-dependency adapters for AgentVCR & RetryLab
 

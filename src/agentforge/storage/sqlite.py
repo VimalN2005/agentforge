@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from sqlalchemy import create_engine, select
@@ -99,6 +100,7 @@ class SQLiteStorage:
 
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH) -> None:
         self._db_path = str(db_path)
+        self._lock = threading.RLock()
         self._engine: Engine = self._build_engine(self._db_path)
         self._session_factory = sessionmaker(bind=self._engine, expire_on_commit=False)
         Base.metadata.create_all(self._engine)
@@ -166,7 +168,7 @@ class SQLiteStorage:
             return project
 
     def save_run(self, run: Run) -> Run:
-        with self._session() as session:
+        with self._lock, self._session() as session:
             row = session.get(RunRow, run.id)
             if row is None:
                 session.add(
@@ -225,7 +227,7 @@ class SQLiteStorage:
 
     def append_event(self, event: Event) -> Event:
         """Persist an event idempotently by ``event.id``."""
-        with self._session() as session:
+        with self._lock, self._session() as session:
             existing = session.get(EventRow, event.id)
             if existing is not None:
                 return _row_to_event(existing)
@@ -255,7 +257,7 @@ class SQLiteStorage:
             return [_row_to_event(row) for row in rows]
 
     def save_tool_call(self, tool_call: ToolCall) -> ToolCall:
-        with self._session() as session:
+        with self._lock, self._session() as session:
             row = session.get(ToolCallRow, tool_call.id)
             if row is None:
                 session.add(
