@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Optional
 
@@ -11,14 +12,21 @@ from rich.console import Console
 from rich.table import Table
 
 from agentforge import __version__
+from agentforge.chaos import (
+    ChaosScenario,
+    UnsafeChaosEnvironmentError,
+    run_chaos_experiment,
+)
 from agentforge.eval import (
+    ExactMatch,
     QualityGatePolicy,
     ReliabilityMetrics,
     compare_metrics,
+    compute_reliability_metrics,
     evaluate_quality_gate,
 )
-from agentforge.integrations import AgentVCRReplayAdapter
-from agentforge.models import ReplayMode, RunStatus
+from agentforge.integrations import AgentVCRReplayAdapter, RetryLabFaultInjector
+from agentforge.models import ReplayMode, Run, RunStatus
 from agentforge.reporting import render_html_report, render_json_report
 from agentforge.storage import DEFAULT_DB_PATH, SQLiteStorage
 
@@ -28,7 +36,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 runs_app = typer.Typer(help="Inspect recorded agent runs.")
+chaos_app = typer.Typer(help="Run controlled chaos scenarios in isolated environments.")
 app.add_typer(runs_app, name="runs")
+app.add_typer(chaos_app, name="chaos")
 
 console = Console()
 
@@ -199,3 +209,33 @@ def compare_cmd(
             console.print(f"[red]GATE FAIL:[/red] {violation}")
         raise typer.Exit(code=1)
     console.print("[green]QUALITY GATE PASSED[/green]")
+
+
+@chaos_app.command("run")
+def chaos_run_cmd(
+    scenario_file: Path = typer.Argument(..., exists=True, readable=True, help="ChaosScenario JSON file."),
+    environment: str = typer.Option("test", "--env", help="Execution environment label (never prod)."),
+) -> None:
+    """Execute a JSON chaos scenario using the RetryLab adapter in an isolated env."""
+    scenario = ChaosScenario.model_validate_json(scenario_file.read_text(encoding="utf-8"))
+    injector = RetryLabFaultInjector(scenario)
+    try:
+        _, report = run_chaos_experiment(
+            scenario,
+            lambda attempt: {"status": "ok", "attempt": attempt},
+            injector=injector,
+            environment=environment,
+        )
+    except UnsafeChaosEnvironmentError as exc:
+        console.print(f"[red]BLOCKED:[/red] {exc}")
+        raise typer.Exit(code=2)
+
+    console.print(f"Scenario: [bold]{report.scenario_name}[/bold] ({report.fault_type.value})")
+    console.print(
+        f"Attempts: {report.total_attempts} | Retries: {report.retry_count} | "
+        f"Faults: {report.injected_faults} | Recovered: {report.recovered}"
+    )
+    if not report.task_succeeded:
+        console.print(f"[red]FAILED:[/red] {report.final_error}")
+        raise typer.Exit(code=1)
+    console.print("[green]CHAOS SCENARIO RECOVERED[/green]")
