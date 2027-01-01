@@ -239,3 +239,50 @@ def chaos_run_cmd(
         console.print(f"[red]FAILED:[/red] {report.final_error}")
         raise typer.Exit(code=1)
     console.print("[green]CHAOS SCENARIO RECOVERED[/green]")
+
+
+@app.command("evaluate")
+def evaluate_cmd(
+    dataset: Path = typer.Argument(..., exists=True, readable=True, help="JSON list of {name, output, expected} items."),
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Write ReliabilityMetrics JSON to path."),
+) -> None:
+    """Evaluate a JSON dataset using ExactMatch and emit reliability metrics."""
+    raw_items = json.loads(dataset.read_text(encoding="utf-8"))
+    if not isinstance(raw_items, list):
+        console.print("[red]Dataset must be a JSON array of evaluation cases.[/red]")
+        raise typer.Exit(code=2)
+
+    grader = ExactMatch()
+    evaluated_runs: list[Run] = []
+
+    table = Table(title="Evaluation Results", box=box.SIMPLE, pad_edge=False)
+    table.add_column("Case", no_wrap=True)
+    table.add_column("Score", justify="right", no_wrap=True)
+    table.add_column("Result", no_wrap=True)
+
+    for idx, item in enumerate(raw_items):
+        name = str(item.get("name", f"case-{idx + 1}"))
+        run = Run(
+            project_id="eval",
+            name=name,
+            output=item.get("output"),
+            duration_ms=item.get("duration_ms"),
+            status=RunStatus.PENDING,
+        )
+        res = grader.evaluate(run, expected=item.get("expected"))
+        run.status = RunStatus.COMPLETED if res.passed else RunStatus.FAILED
+        evaluated_runs.append(run)
+        label = "[green]PASS[/green]" if res.passed else "[red]FAIL[/red]"
+        table.add_row(name, f"{res.score:.2f}", label)
+
+    console.print(table)
+    metrics = compute_reliability_metrics(evaluated_runs)
+    console.print(
+        f"Evaluated: {metrics.evaluated_runs} | Success rate: {metrics.task_success_rate} | "
+        f"Failure rate: {metrics.failure_rate}"
+    )
+
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(metrics.model_dump_json(indent=2), encoding="utf-8")
+        console.print(f"Wrote metrics JSON to [bold]{output}[/bold]")
