@@ -1,0 +1,13 @@
+services:
+  agentforge-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - agentforge_data:/data
+    restart: unless-stopped
+
+volumes:
+  agentforge_data:
