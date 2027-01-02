@@ -176,7 +176,8 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 8** — Pytest plugin (`agentforge_forge` fixture & `assert_quality_gate`), `LangGraph` soft-dependency adapter, end-to-end support agent demo, CLI `compare` quality gate command, getting-started guide
 - [x] **Day 9** — OpenTelemetry soft-dependency exporter, CLI `chaos run` & `evaluate` commands, integration tests
 - [x] **Day 10** — `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, reproducible benchmark suite, benchmark methodology docs, SQLite concurrency isolation test
-- [ ] **Days 11–30** — Security hardening, expanded datasets, contributor starter issues, demo video walkthrough, `v0.1.0` release
+- [x] **Day 11** — GitHub issue/PR templates, runnable sample dataset/baseline/chaos JSON files, end-to-end `evaluate → compare → chaos` pipeline test, `ROADMAP.md`
+- [ ] **Days 12–30** — File-backed SQLite benchmarks, Docker packaging, contributor issues, demo walkthrough, `v0.1.0` release
 
 ---
 
@@ -196,6 +197,7 @@ AgentForge never publishes fabricated or estimated performance claims. When benc
 - [CONTRIBUTING.md](CONTRIBUTING.md) — development workflow, commit style, and extension points
 - [SECURITY.md](SECURITY.md) — vulnerability reporting and safety boundaries
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — community expectations
+- [ROADMAP.md](ROADMAP.md) — v0.1 completion criteria and v0.2 deferred scope
 - [CHANGELOG.md](CHANGELOG.md) — release history and unreleased changes
 - [docs/getting-started.md](docs/getting-started.md) — end-to-end quickstart guide
 - [docs/trace-schema.md](docs/trace-schema.md) — versioned trace entities, invariants, and migration rules
