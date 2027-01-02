@@ -1,16 +1,20 @@
 """Reproducible local benchmark suite for AgentForge capture and replay.
 
 Run from the repository root:
-    python benchmarks/run_benchmarks.py
+    python benchmarks/run_benchmarks.py --db-mode memory
+    python benchmarks/run_benchmarks.py --db-mode file
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
 import platform
+import tempfile
 import time
+from pathlib import Path
 from typing import Any
 
 from agentforge import AgentForge
@@ -31,19 +35,27 @@ def run_benchmarks(
     measured_runs: int = 100,
     events_per_run: int = 5,
     replay_iterations: int = 200,
+    db_mode: str = "memory",
 ) -> dict[str, Any]:
     """Measure SDK capture throughput, SQLite latency, and playback throughput."""
-    forge = AgentForge(project="bench", db_path=":memory:")
+    temp_dir: tempfile.TemporaryDirectory[str] | None = None
+    if db_mode == "file":
+        temp_dir = tempfile.TemporaryDirectory(prefix="agentforge_bench_")
+        db_target: str | Path = Path(temp_dir.name) / "bench.db"
+        db_label = "sqlite:///file"
+    else:
+        db_target = ":memory:"
+        db_label = "sqlite:///:memory:"
+
+    forge = AgentForge(project="bench", db_path=db_target)
     adapter = AgentVCRReplayAdapter()
 
     try:
-        # Warm-up runs (discarded)
         for i in range(warmup_runs):
             with forge.start_run(name=f"warmup-{i}", input={"i": i}) as rec:
                 rec.record_event(EventType.LLM_REQUEST, name="planner", payload={"i": i})
                 rec.set_output("ok")
 
-        # Measured SDK capture + SQLite persistence
         run_latencies_ms: list[float] = []
         sample_run_id = ""
         capture_start = time.perf_counter()
@@ -61,11 +73,9 @@ def run_benchmarks(
             sample_run_id = rec.run.id
         capture_elapsed_s = time.perf_counter() - capture_start
 
-        # RUN_STARTED + events_per_run + RUN_COMPLETED
         total_events = measured_runs * (events_per_run + 2)
         run_latencies_ms.sort()
 
-        # Measured playback throughput
         sample_run = forge.get_run(sample_run_id)
         sample_events = forge.list_events(sample_run_id)
         assert sample_run is not None
@@ -80,7 +90,7 @@ def run_benchmarks(
                 "python_version": platform.python_version(),
                 "os": platform.platform(),
                 "cpu_count": os.cpu_count(),
-                "database": "sqlite:///:memory:",
+                "database": db_label,
             },
             "parameters": {
                 "warmup_runs": warmup_runs,
@@ -100,7 +110,13 @@ def run_benchmarks(
         }
     finally:
         forge.close()
+        if temp_dir is not None:
+            temp_dir.cleanup()
 
 
 if __name__ == "__main__":
-    print(json.dumps(run_benchmarks(), indent=2))
+    parser = argparse.ArgumentParser(description="Run AgentForge local benchmarks.")
+    parser.add_argument("--db-mode", choices=["memory", "file"], default="memory")
+    parser.add_argument("--measured-runs", type=int, default=100)
+    args = parser.parse_args()
+    print(json.dumps(run_benchmarks(db_mode=args.db_mode, measured_runs=args.measured_runs), indent=2))
