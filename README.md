@@ -177,7 +177,8 @@ Built iteratively in focused daily milestones (**5 commits/day**):
 - [x] **Day 9** — OpenTelemetry soft-dependency exporter, CLI `chaos run` & `evaluate` commands, integration tests
 - [x] **Day 10** — `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, reproducible benchmark suite, benchmark methodology docs, SQLite concurrency isolation test
 - [x] **Day 11** — GitHub issue/PR templates, runnable sample dataset/baseline/chaos JSON files, end-to-end `evaluate → compare → chaos` pipeline test, `ROADMAP.md`
-- [ ] **Days 12–30** — File-backed SQLite benchmarks, Docker packaging, contributor issues, demo walkthrough, `v0.1.0` release
+- [x] **Day 12** — Docker packaging (`Dockerfile`, `docker-compose.yml`), file-backed benchmark mode (`--db-mode file`), contributor issue backlog
+- [ ] **Days 13–30** — Demo walkthrough video, final security review, `v0.1.0` release
 
 ---
 
@@ -205,6 +206,7 @@ AgentForge never publishes fabricated or estimated performance claims. When benc
 - [docs/evaluation-design.md](docs/evaluation-design.md) — grader rules, metric formulas, and edge cases
 - [docs/chaos-safety.md](docs/chaos-safety.md) — isolated environment guards for fault injection
 - [docs/benchmark-methodology.md](docs/benchmark-methodology.md) — honest benchmarking rules and limitations
+- [docs/contributor-issues.md](docs/contributor-issues.md) — good-first-issue and advanced backlog
 - [docs/adr/0001-local-first-storage.md](docs/adr/0001-local-first-storage.md) — why SQLite comes before PostgreSQL
 - [docs/adr/0002-soft-dependency-adapters.md](docs/adr/0002-soft-dependency-adapters.md) — soft-dependency adapters for AgentVCR & RetryLab
 
