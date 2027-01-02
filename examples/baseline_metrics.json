@@ -1,0 +1,14 @@
+{
+  "total_runs": 3,
+  "evaluated_runs": 3,
+  "excluded_cancelled_runs": 0,
+  "task_success_rate": 1.0,
+  "failure_rate": 0.0,
+  "tool_success_rate": null,
+  "retry_recovery_rate": null,
+  "p50_latency_ms": 200.0,
+  "p95_latency_ms": 250.0,
+  "cost_per_successful_task": 0.0,
+  "total_tokens": 0,
+  "total_cost_usd": 0.0
+}

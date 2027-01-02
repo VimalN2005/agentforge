@@ -1,0 +1,20 @@
+[
+  {
+    "name": "order-delivered",
+    "output": "Order delivered",
+    "expected": "Order delivered",
+    "duration_ms": 180.0
+  },
+  {
+    "name": "refund-approved",
+    "output": "Refund approved",
+    "expected": "Refund approved",
+    "duration_ms": 220.0
+  },
+  {
+    "name": "tracking-found",
+    "output": "Tracking number issued",
+    "expected": "Tracking number issued",
+    "duration_ms": 195.0
+  }
+]

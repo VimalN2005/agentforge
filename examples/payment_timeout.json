@@ -1,0 +1,12 @@
+{
+  "name": "payment-tool-timeout",
+  "target": "payment_tool",
+  "fault_type": "timeout",
+  "fail_attempts": [1],
+  "delay_ms": 50.0,
+  "policy": {
+    "max_attempts": 3,
+    "backoff_ms": 0.0
+  },
+  "allowed_environments": ["test", "local", "ci"]
+}
